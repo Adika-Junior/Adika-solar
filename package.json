@@ -1,0 +1,9 @@
+{
+  "name": "adika-solar",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "frontend",
+    "packages/*"
+  ]
+}

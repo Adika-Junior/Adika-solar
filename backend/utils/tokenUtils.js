@@ -1,0 +1,11 @@
+const crypto = require("crypto");
+
+function generateRawToken(bytes = 40) {
+  return crypto.randomBytes(bytes).toString("hex");
+}
+
+function hashToken(rawToken) {
+  return crypto.createHash("sha256").update(rawToken).digest("hex");
+}
+
+module.exports = { generateRawToken, hashToken };

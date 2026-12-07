@@ -135,7 +135,7 @@ exports.deleteReport = async (req, res) => {
       });
     }
 
-    await report.remove();
+    await report.deleteOne();
 
     res.status(200).json({
       success: true,

@@ -3,7 +3,8 @@ const mongoose = require("mongoose");
 const PanelDataSchema = new mongoose.Schema(
   {
     device_id: {
-      type: String,
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Device",
       required: true,
     },
     timestamp: {

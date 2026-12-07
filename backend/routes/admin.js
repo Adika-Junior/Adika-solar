@@ -5,13 +5,13 @@ const {
   updateAdmin,
 } = require("../controllers/adminController");
 const authMiddleware = require("../middlewares/authMiddleware");
-const adminMiddleware = require("../middlewares/adminMiddleware");
+const roleMiddleware = require("../middlewares/roleMiddleware");
 
 const router = express.Router();
 
 // Protect all routes
 router.use(authMiddleware);
-router.use(adminMiddleware);
+router.use(roleMiddleware(["admin"]));
 
 // Admin routes
 router.post("/create", createAdmin);

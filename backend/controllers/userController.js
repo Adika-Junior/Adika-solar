@@ -1,11 +1,79 @@
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 
-// Helper function to sanitize user object (remove sensitive data)
+// Normalizes a Mongoose User doc to the same shape authController returns
+// (id instead of _id, no password/__v) so every endpoint agrees on one shape.
 const sanitizeUser = (user) => {
-  const sanitized = user.toObject();
-  delete sanitized.password;
-  return sanitized;
+  const obj = user.toObject ? user.toObject() : user;
+  return {
+    id: obj._id,
+    name: obj.name,
+    email: obj.email,
+    phone: obj.phone,
+    role: obj.role,
+    is_active: obj.is_active,
+    last_login: obj.last_login,
+    created_at: obj.created_at,
+  };
+};
+
+// Get the authenticated user's own profile
+const getMe = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select("-password -__v");
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+    res.json(sanitizeUser(user));
+  } catch (error) {
+    console.error("Get profile error:", error);
+    res.status(500).json({
+      message: "Error fetching profile",
+      error: process.env.NODE_ENV === "development" ? error.message : undefined,
+    });
+  }
+};
+
+// Update the authenticated user's own profile.
+// Deliberately whitelists only name/phone/password — role, email and is_active
+// can never be changed through this endpoint, only through admin-gated routes.
+const updateMe = async (req, res) => {
+  try {
+    const { name, phone, password, currentPassword } = req.body;
+    const update = {};
+    if (name !== undefined) update.name = name;
+    if (phone !== undefined) update.phone = phone;
+
+    if (password !== undefined) {
+      const user = await User.findById(req.user.id);
+      const isCurrentValid = currentPassword
+        ? await bcrypt.compare(currentPassword, user.password)
+        : false;
+      if (!isCurrentValid) {
+        return res.status(400).json({ message: "Current password is incorrect" });
+      }
+
+      const salt = await bcrypt.genSalt(10);
+      update.password = await bcrypt.hash(password, salt);
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(req.user.id, update, {
+      new: true,
+      runValidators: true,
+      select: "-password",
+    });
+
+    res.json({
+      message: "Profile updated successfully",
+      user: sanitizeUser(updatedUser),
+    });
+  } catch (error) {
+    console.error("Update profile error:", error);
+    res.status(500).json({
+      message: "Error updating profile",
+      error: process.env.NODE_ENV === "development" ? error.message : undefined,
+    });
+  }
 };
 
 // Controller for registering a new user
@@ -140,7 +208,7 @@ const getUsers = async (req, res) => {
       .select("-password -__v")
       .sort({ created_at: -1 });
 
-    res.json(users);
+    res.json(users.map(sanitizeUser));
   } catch (error) {
     console.error("Fetch error:", error);
     res.status(500).json({
@@ -160,7 +228,7 @@ const getClients = async (req, res) => {
       .select("-password -__v")
       .sort({ created_at: -1 });
 
-    res.json(clients);
+    res.json(clients.map(sanitizeUser));
   } catch (error) {
     console.error("Fetch clients error:", error);
     res.status(500).json({
@@ -248,6 +316,8 @@ const deleteUser = async (req, res) => {
 };
 
 module.exports = {
+  getMe,
+  updateMe,
   registerUser,
   updateUser,
   getUsers,

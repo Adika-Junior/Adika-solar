@@ -17,7 +17,7 @@ const UserSchema = new mongoose.Schema({
   password: {
     type: String,
     required: [true, "Password is required"],
-    minlength: 6,
+    minlength: 8,
   },
   phone: {
     type: String,
@@ -34,6 +34,13 @@ const UserSchema = new mongoose.Schema({
     default: true,
   },
   last_login: {
+    type: Date,
+  },
+  failed_login_attempts: {
+    type: Number,
+    default: 0,
+  },
+  locked_until: {
     type: Date,
   },
   created_at: {

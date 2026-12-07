@@ -1,11 +1,17 @@
 const Alert = require("../models/Alert");
 
-// Fetch all active alerts
+const MANAGED_ROLES = ["admin", "manager", "technician"];
+
+// Fetch active alerts — clients only see alerts for their own devices,
+// admin/manager/technician roles see the whole fleet.
 exports.getActiveAlerts = async (req, res) => {
   try {
-    const alerts = await Alert.find({ status: "active" }).sort({
-      created_at: -1,
-    });
+    const query = { status: "active" };
+    if (!MANAGED_ROLES.includes(req.user.role)) {
+      query.user_id = req.user.id;
+    }
+
+    const alerts = await Alert.find(query).sort({ created_at: -1 });
     res.status(200).json(alerts);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -19,6 +25,10 @@ exports.resolveAlert = async (req, res) => {
   try {
     const alert = await Alert.findById(alert_id);
     if (!alert) return res.status(404).json({ message: "Alert not found" });
+
+    if (!MANAGED_ROLES.includes(req.user.role) && String(alert.user_id) !== req.user.id) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
 
     alert.status = "resolved";
     alert.resolved_at = new Date();

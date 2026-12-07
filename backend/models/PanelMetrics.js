@@ -8,7 +8,8 @@ const PanelMetricsSchema = new mongoose.Schema(
       required: true,
     },
     device_id: {
-      type: String,
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Device",
       required: true,
     },
     timestamp: {
